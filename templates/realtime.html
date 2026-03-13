@@ -349,6 +349,7 @@
                     <select id="modelSelect" style="padding: 8px; border-radius: 5px; border: 1px solid #ccc; cursor: pointer;">
                         <option value="ultralytics">Ultralytics (Cloud)</option>
                         <option value="openvino">OpenVINO (Local)</option>
+                        <option value="tflite">TFLite (Local)</option>
                     </select>
                 </div>
                 <button id="startBtn" class="capture">Start Camera</button>
@@ -559,6 +560,12 @@
                     if (!data.openvino_available && openvinoOption) {
                         openvinoOption.disabled = true;
                         openvinoOption.textContent = 'OpenVINO (Not Available)';
+                    }
+
+                    const tfliteOption = modelSelect.querySelector('option[value="tflite"]');
+                    if (!data.tflite_available && tfliteOption) {
+                        tfliteOption.disabled = true;
+                        tfliteOption.textContent = 'TFLite (Not Available)';
                     }
                     
                     statusDiv.textContent = `Ready | Models: ${models.join(', ')}`;
