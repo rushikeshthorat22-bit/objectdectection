@@ -1,15 +1,23 @@
 from flask import Flask, render_template, request, jsonify, send_file
 import base64
 import os
+import tempfile
 from pathlib import Path
 
 import cv2
 import requests
 from werkzeug.utils import secure_filename
 
-app = Flask(__name__)
+BASE_DIR = Path(__file__).resolve().parent
+app = Flask(__name__, template_folder=str(BASE_DIR / "templates"))
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50MB
-app.config["UPLOAD_FOLDER"] = "uploads"
+
+# Vercel functions can write only to a temp location.
+default_upload_folder = BASE_DIR / "uploads"
+if os.environ.get("VERCEL"):
+    default_upload_folder = Path(tempfile.gettempdir()) / "uploads"
+
+app.config["UPLOAD_FOLDER"] = os.environ.get("UPLOAD_FOLDER", str(default_upload_folder))
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
 # Cloud inference endpoint (API-only deployment)
