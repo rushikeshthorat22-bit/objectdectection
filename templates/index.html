@@ -3,549 +3,405 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Object Detection - PAN/Income Recognition</title>
+    <title>Document Detector</title>
     <style>
+        :root {
+            --bg-top: #f6f2e9;
+            --bg-bottom: #e7efe6;
+            --paper: #fffdfa;
+            --ink: #17221f;
+            --muted: #5f6c66;
+            --line: #dbe5df;
+            --accent: #127a5b;
+            --accent-strong: #0e5f47;
+            --danger-bg: #ffe8e8;
+            --danger-text: #8d1f1f;
+        }
+
         * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
+            font-family: "Segoe UI", "Trebuchet MS", "Arial", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 20% 20%, rgba(18, 122, 91, 0.12), transparent 35%),
+                radial-gradient(circle at 80% 0%, rgba(21, 101, 192, 0.12), transparent 30%),
+                linear-gradient(165deg, var(--bg-top), var(--bg-bottom));
+            padding: 24px;
         }
 
-        .container {
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 900px;
-            width: 100%;
-            padding: 40px;
+        .wrap {
+            max-width: 1080px;
+            margin: 0 auto;
+            display: grid;
+            gap: 20px;
         }
 
-        header {
-            text-align: center;
-            margin-bottom: 30px;
+        .hero {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            padding: 26px;
+            box-shadow: 0 14px 30px rgba(18, 38, 31, 0.08);
+            animation: reveal 450ms ease both;
         }
 
-        h1 {
-            color: #333;
-            font-size: 2.5em;
-            margin-bottom: 10px;
+        .title {
+            font-size: clamp(1.5rem, 4vw, 2.3rem);
+            letter-spacing: 0.02em;
+            margin-bottom: 8px;
         }
 
         .subtitle {
-            color: #666;
-            font-size: 1.1em;
-            margin-bottom: 20px;
+            color: var(--muted);
+            line-height: 1.5;
+            margin-bottom: 18px;
         }
 
-        .nav-links {
-            text-align: center;
-            margin-bottom: 20px;
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: end;
+            gap: 14px;
         }
 
-        .nav-links a {
-            color: #667eea;
-            text-decoration: none;
-            margin: 0 15px;
-            font-weight: 600;
-            transition: color 0.3s;
+        .slider-row {
+            display: grid;
+            gap: 8px;
         }
 
-        .nav-links a:hover {
-            color: #764ba2;
+        .slider-meta {
+            display: flex;
+            justify-content: space-between;
+            color: var(--muted);
+            font-size: 0.92rem;
         }
 
-        .nav-links a.active {
-            text-decoration: underline;
-            color: #764ba2;
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            cursor: pointer;
         }
 
-        .device-status {
-            display: inline-block;
-            padding: 8px 16px;
-            background: #f0f0f0;
-            border-radius: 20px;
-            font-size: 0.9em;
-            color: #666;
+        .confidence-pill {
+            background: #e4f4ee;
+            color: var(--accent-strong);
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            justify-self: start;
         }
 
-        .device-status.gpu {
-            background: #d4edda;
-            color: #155724;
-        }
-
-        .device-status.cpu {
-            background: #fff3cd;
-            color: #856404;
-        }
-
-        .upload-section {
-            margin-bottom: 30px;
-        }
-
-        .upload-area {
-            border: 3px dashed #667eea;
-            border-radius: 10px;
-            padding: 40px;
+        .drop {
+            background: var(--paper);
+            border: 2px dashed #b8cbc2;
+            border-radius: 22px;
+            padding: 30px 20px;
             text-align: center;
             cursor: pointer;
-            transition: all 0.3s ease;
-            background: #f9f9f9;
+            transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+            animation: reveal 620ms ease both;
         }
 
-        .upload-area:hover {
-            border-color: #764ba2;
-            background: #f0f0f0;
+        .drop:hover,
+        .drop.dragover {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+            background: #f8fffb;
         }
 
-        .upload-area.dragover {
-            border-color: #764ba2;
-            background: #e8e0f7;
+        .drop h2 {
+            font-size: 1.25rem;
+            margin-bottom: 6px;
         }
 
-        .upload-icon {
-            font-size: 3em;
-            margin-bottom: 15px;
-        }
-
-        .upload-text {
-            color: #333;
-            font-size: 1.1em;
-            margin-bottom: 5px;
-        }
-
-        .upload-subtext {
-            color: #999;
-            font-size: 0.9em;
+        .drop p {
+            color: var(--muted);
         }
 
         #fileInput {
             display: none;
         }
 
-        .controls {
-            margin-bottom: 20px;
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        .control-group {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        label {
-            color: #333;
-            font-weight: 600;
-            min-width: 100px;
-        }
-
-        input[type="range"] {
-            width: 150px;
-            cursor: pointer;
-        }
-
-        .conf-value {
-            color: #667eea;
-            font-weight: bold;
-            min-width: 40px;
-        }
-
-        button {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 12px 30px;
-            border-radius: 8px;
-            font-size: 1em;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        }
-
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .results-section {
+        .status {
             display: none;
-            margin-top: 40px;
-            padding-top: 30px;
-            border-top: 2px solid #eee;
-        }
-
-        .results-section.show {
-            display: block;
-        }
-
-        .results-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-
-        @media (max-width: 768px) {
-            .results-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .image-box {
+            padding: 12px 14px;
             border-radius: 10px;
-            overflow: hidden;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            font-size: 0.95rem;
+            border: 1px solid transparent;
+            animation: reveal 260ms ease both;
         }
 
-        .image-box img {
+        .status.error {
+            display: block;
+            background: var(--danger-bg);
+            color: var(--danger-text);
+            border-color: #f6c5c5;
+        }
+
+        .status.loading {
+            display: block;
+            background: #eef7ff;
+            color: #1f5a90;
+            border-color: #c8def4;
+        }
+
+        .results {
+            display: none;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 20px;
+            animation: reveal 700ms ease both;
+        }
+
+        .results.show {
+            display: grid;
+        }
+
+        .panel {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 10px 24px rgba(18, 38, 31, 0.07);
+        }
+
+        .panel img {
             width: 100%;
             height: auto;
             display: block;
+            background: #f3f7f5;
         }
 
-        .image-label {
-            padding: 10px;
-            background: #f5f5f5;
-            text-align: center;
-            font-weight: 600;
-            color: #666;
+        .panel .label {
+            padding: 11px 14px;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 0.9rem;
         }
 
-        .detections-box {
-            background: #f9f9f9;
-            border-radius: 10px;
-            padding: 20px;
-            border-left: 4px solid #667eea;
+        .summary {
+            padding: 18px;
+            display: grid;
+            gap: 14px;
         }
 
-        .detections-title {
-            font-size: 1.3em;
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 15px;
-        }
-
-        .detection-count {
-            font-size: 2.5em;
-            color: #667eea;
-            font-weight: bold;
-            margin-bottom: 20px;
-            text-align: center;
-        }
-
-        .detection-item {
-            background: white;
-            padding: 12px 15px;
-            margin-bottom: 10px;
-            border-radius: 8px;
-            border-left: 4px solid #667eea;
+        .count {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            padding: 12px;
+            background: #f3faf7;
+            border-radius: 12px;
         }
 
-        .detection-class {
-            font-weight: 600;
-            color: #333;
-            flex-grow: 1;
+        .count strong {
+            font-size: 1.9rem;
+            color: var(--accent-strong);
         }
 
-        .detection-conf {
-            background: #667eea;
-            color: white;
+        .item {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+        }
+
+        .badge {
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            border-radius: 999px;
             padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 0.85em;
-            font-weight: 600;
+            font-size: 0.8rem;
+            font-weight: 700;
         }
 
-        .loading {
-            display: none;
-            text-align: center;
-            padding: 20px;
+        .empty {
+            color: var(--muted);
+            font-size: 0.94rem;
+            padding: 8px 0;
         }
 
-        .spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #667eea;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 15px;
+        @keyframes reveal {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+        @media (max-width: 900px) {
+            .results {
+                grid-template-columns: 1fr;
+            }
 
-        .error {
-            background: #f8d7da;
-            color: #721c24;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            border-left: 4px solid #f5c6cb;
-            display: none;
-        }
+            .controls {
+                grid-template-columns: 1fr;
+            }
 
-        .success {
-            background: #d4edda;
-            color: #155724;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            border-left: 4px solid #c3e6cb;
-            display: none;
-        }
-
-        .clear-btn {
-            background: #999;
-            margin-top: 20px;
-        }
-
-        .clear-btn:hover {
-            background: #777;
+            .confidence-pill {
+                justify-self: end;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>🎯 Object Detection</h1>
-            <p class="subtitle">PAN & Income Document Recognition</p>
-            <div class="nav-links">
-                <a href="/" class="active">📤 Upload Image</a>
-                <a href="/realtime">📹 Live Camera</a>
-            </div>
-            <div class="device-status" id="deviceStatus"></div>
-        </header>
+    <main class="wrap">
+        <section class="hero">
+            <h1 class="title">Document Detection</h1>
+            <p class="subtitle">Upload one image and run cloud detection through the configured API endpoint. No extra modes, no local model switching.</p>
 
-        <div class="error" id="errorMsg"></div>
-        <div class="success" id="successMsg"></div>
-
-        <div class="upload-section">
             <div class="controls">
-                <div class="control-group">
-                    <label for="confSlider">Confidence Threshold:</label>
-                    <input type="range" id="confSlider" min="0" max="1" step="0.1" value="0.5">
-                    <span class="conf-value" id="confValue">0.5</span>
-                </div>
-                <div class="control-group">
-                    <label for="modelSelect">Detection Model:</label>
-                    <select id="modelSelect" style="padding: 8px; border-radius: 5px; border: 1px solid #ccc; cursor: pointer;">
-                        <option value="ultralytics">Ultralytics (Cloud)</option>
-                        <option value="openvino">OpenVINO (Local)</option>
-                        <option value="tflite">TFLite (Local)</option>
-                    </select>
-                </div>
-                <button id="clearBtn" class="clear-btn" style="display:none;">Clear Results</button>
-            </div>
-
-            <div class="upload-area" id="uploadArea">
-                <div class="upload-icon">📁</div>
-                <div class="upload-text">Click to upload or drag and drop</div>
-                <div class="upload-subtext">PNG, JPG, JPEG (Max 50MB)</div>
-                <input type="file" id="fileInput" accept="image/*">
-            </div>
-        </div>
-
-        <div class="loading" id="loadingIndicator">
-            <div class="spinner"></div>
-            <p>Processing image...</p>
-        </div>
-
-        <div class="results-section" id="resultsSection">
-            <div class="results-grid">
-                <div>
-                    <div class="image-box">
-                        <img id="resultImage" alt="Detection Result">
-                        <div class="image-label">Detection Result</div>
+                <div class="slider-row">
+                    <div class="slider-meta">
+                        <span>Confidence threshold</span>
+                        <span id="confLabel">0.50</span>
                     </div>
+                    <input id="confSlider" type="range" min="0" max="1" step="0.05" value="0.5">
                 </div>
-                <div>
-                    <div class="detections-box">
-                        <div class="detections-title">🔍 Detections</div>
-                        <div class="detection-count" id="detectionCount">0</div>
-                        <div id="detectionsList"></div>
-                    </div>
-                </div>
+                <div class="confidence-pill">API mode</div>
             </div>
-        </div>
-    </div>
+        </section>
+
+        <section class="drop" id="dropZone">
+            <h2>Drop an image here or click to upload</h2>
+            <p>Supported: PNG, JPG, JPEG (max 50MB)</p>
+            <input id="fileInput" type="file" accept="image/*">
+        </section>
+
+        <div id="statusBox" class="status"></div>
+
+        <section id="results" class="results">
+            <article class="panel">
+                <img id="resultImage" alt="Detection result">
+                <div class="label">Detected output</div>
+            </article>
+
+            <article class="panel summary">
+                <div class="count">
+                    <span>Total detections</span>
+                    <strong id="count">0</strong>
+                </div>
+                <div id="list"></div>
+            </article>
+        </section>
+    </main>
 
     <script>
-        const uploadArea = document.getElementById('uploadArea');
-        const fileInput = document.getElementById('fileInput');
-        const confSlider = document.getElementById('confSlider');
-        const confValue = document.getElementById('confValue');
-        const modelSelect = document.getElementById('modelSelect');
-        const resultsSection = document.getElementById('resultsSection');
-        const loadingIndicator = document.getElementById('loadingIndicator');
-        const errorMsg = document.getElementById('errorMsg');
-        const successMsg = document.getElementById('successMsg');
-        const deviceStatus = document.getElementById('deviceStatus');
-        const clearBtn = document.getElementById('clearBtn');
+        const dropZone = document.getElementById("dropZone");
+        const fileInput = document.getElementById("fileInput");
+        const confSlider = document.getElementById("confSlider");
+        const confLabel = document.getElementById("confLabel");
+        const statusBox = document.getElementById("statusBox");
+        const results = document.getElementById("results");
+        const resultImage = document.getElementById("resultImage");
+        const count = document.getElementById("count");
+        const list = document.getElementById("list");
 
-        // Update confidence value display
-        confSlider.addEventListener('input', (e) => {
-            confValue.textContent = e.target.value;
+        confSlider.addEventListener("input", () => {
+            confLabel.textContent = Number(confSlider.value).toFixed(2);
         });
 
-        // Upload area click
-        uploadArea.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener("click", () => fileInput.click());
 
-        // Drag and drop
-        uploadArea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadArea.classList.add('dragover');
+        dropZone.addEventListener("dragover", (event) => {
+            event.preventDefault();
+            dropZone.classList.add("dragover");
         });
 
-        uploadArea.addEventListener('dragleave', () => {
-            uploadArea.classList.remove('dragover');
+        dropZone.addEventListener("dragleave", () => {
+            dropZone.classList.remove("dragover");
         });
 
-        uploadArea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadArea.classList.remove('dragover');
-            const files = e.dataTransfer.files;
-            if (files.length > 0) {
-                handleFile(files[0]);
+        dropZone.addEventListener("drop", (event) => {
+            event.preventDefault();
+            dropZone.classList.remove("dragover");
+            const file = event.dataTransfer.files[0];
+            if (file) {
+                processFile(file);
             }
         });
 
-        // File input change
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                handleFile(e.target.files[0]);
+        fileInput.addEventListener("change", (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                processFile(file);
             }
         });
 
-        // Handle file upload
-        function handleFile(file) {
-            if (!file.type.startsWith('image/')) {
-                showError('Please select a valid image file');
+        function setStatus(message, type) {
+            statusBox.textContent = message;
+            statusBox.className = `status ${type}`;
+        }
+
+        function clearStatus() {
+            statusBox.textContent = "";
+            statusBox.className = "status";
+        }
+
+        async function processFile(file) {
+            if (!file.type.startsWith("image/")) {
+                setStatus("Please upload a valid image file.", "error");
                 return;
             }
 
             const formData = new FormData();
-            formData.append('file', file);
-            formData.append('conf', confSlider.value);
-            formData.append('model', modelSelect.value);
+            formData.append("file", file);
+            formData.append("conf", confSlider.value);
 
-            loadingIndicator.style.display = 'block';
-            errorMsg.style.display = 'none';
-            resultsSection.classList.remove('show');
+            setStatus("Running detection via cloud API...", "loading");
+            results.classList.remove("show");
 
-            fetch('/api/detect', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                loadingIndicator.style.display = 'none';
-                if (data.success) {
-                    displayResults(data);
-                    clearBtn.style.display = 'inline-block';
-                    showSuccess(`Found ${data.count} object(s) using ${data.model} model`);
-                } else {
-                    showError(data.error || 'Detection failed');
-                }
-            })
-            .catch(error => {
-                loadingIndicator.style.display = 'none';
-                showError('Error: ' + error.message);
-            });
-        }
-
-        // Display results
-        function displayResults(data) {
-            document.getElementById('resultImage').src = data.image;
-            document.getElementById('detectionCount').textContent = data.count;
-
-            const detectionsList = document.getElementById('detectionsList');
-            detectionsList.innerHTML = '';
-
-            data.detections.forEach(det => {
-                const item = document.createElement('div');
-                item.className = 'detection-item';
-                item.innerHTML = `
-                    <span class="detection-class">${det.class}</span>
-                    <span class="detection-conf">${(det.confidence * 100).toFixed(0)}%</span>
-                `;
-                detectionsList.appendChild(item);
-            });
-
-            resultsSection.classList.add('show');
-        }
-
-        // Show error
-        function showError(message) {
-            errorMsg.textContent = message;
-            errorMsg.style.display = 'block';
-            successMsg.style.display = 'none';
-        }
-
-        // Show success
-        function showSuccess(message) {
-            successMsg.textContent = message;
-            successMsg.style.display = 'block';
-            errorMsg.style.display = 'none';
-        }
-
-        // Clear results
-        clearBtn.addEventListener('click', () => {
-            resultsSection.classList.remove('show');
-            fileInput.value = '';
-            clearBtn.style.display = 'none';
-            errorMsg.style.display = 'none';
-            successMsg.style.display = 'none';
-        });
-
-        // Check device status on load
-        window.addEventListener('load', () => {
-            fetch('/api/status')
-                .then(response => response.json())
-                .then(data => {
-                    const statusDiv = document.getElementById('deviceStatus');
-                    const models = data.available_models || ['ultralytics'];
-                    
-                    // Update model selector based on availability
-                    const openvinoOption = modelSelect.querySelector('option[value="openvino"]');
-                    if (!data.openvino_available && openvinoOption) {
-                        openvinoOption.disabled = true;
-                        openvinoOption.textContent = 'OpenVINO (Not Available)';
-                    }
-
-                    const tfliteOption = modelSelect.querySelector('option[value="tflite"]');
-                    if (!data.tflite_available && tfliteOption) {
-                        tfliteOption.disabled = true;
-                        tfliteOption.textContent = 'TFLite (Not Available)';
-                    }
-                    
-                    statusDiv.textContent = `Ready | Models: ${models.join(', ')}`;
-                    statusDiv.style.display = 'inline-block';
+            try {
+                const response = await fetch("/api/detect", {
+                    method: "POST",
+                    body: formData,
                 });
-        });
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || "Detection failed");
+                }
+
+                renderResults(data);
+                clearStatus();
+            } catch (error) {
+                setStatus(error.message, "error");
+            }
+        }
+
+        function renderResults(data) {
+            resultImage.src = data.image || "";
+            count.textContent = data.count || 0;
+            list.innerHTML = "";
+
+            if (!data.detections || data.detections.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "empty";
+                empty.textContent = "No objects detected for the selected threshold.";
+                list.appendChild(empty);
+            } else {
+                data.detections.forEach((det) => {
+                    const row = document.createElement("div");
+                    row.className = "item";
+                    row.innerHTML = `<span>${det.class}</span><span class="badge">${Math.round((det.confidence || 0) * 100)}%</span>`;
+                    list.appendChild(row);
+                });
+            }
+
+            results.classList.add("show");
+        }
     </script>
 </body>
 </html>
