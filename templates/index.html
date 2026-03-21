@@ -125,6 +125,74 @@
             color: var(--muted);
         }
 
+        .camera-card {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            padding: 20px;
+            box-shadow: 0 10px 24px rgba(18, 38, 31, 0.07);
+            animation: reveal 700ms ease both;
+        }
+
+        .camera-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .camera-title {
+            font-size: 1.08rem;
+            font-weight: 700;
+        }
+
+        .camera-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .camera-actions button {
+            border: none;
+            border-radius: 10px;
+            padding: 9px 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-subtle {
+            background: #edf4f1;
+            color: #2e5750;
+        }
+
+        .camera-view {
+            width: 100%;
+            max-height: 340px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background: #f3f7f5;
+            object-fit: contain;
+        }
+
+        .camera-note {
+            color: var(--muted);
+            font-size: 0.88rem;
+            margin-top: 8px;
+        }
+
         #fileInput {
             display: none;
         }
@@ -280,6 +348,20 @@
             <input id="fileInput" type="file" accept="image/*">
         </section>
 
+        <section class="camera-card">
+            <div class="camera-head">
+                <h3 class="camera-title">Live Camera Capture</h3>
+                <div class="camera-actions">
+                    <button id="startCameraBtn" class="btn-subtle" type="button">Start Camera</button>
+                    <button id="captureBtn" class="btn-primary" type="button" disabled>Capture & Detect</button>
+                    <button id="stopCameraBtn" class="btn-subtle" type="button" disabled>Stop Camera</button>
+                </div>
+            </div>
+            <video id="cameraPreview" class="camera-view" autoplay playsinline muted></video>
+            <canvas id="cameraCanvas" style="display:none;"></canvas>
+            <p class="camera-note">Use this to click a live image and send it directly to the same detection API.</p>
+        </section>
+
         <div id="statusBox" class="status"></div>
 
         <section id="results" class="results">
@@ -308,6 +390,13 @@
         const resultImage = document.getElementById("resultImage");
         const count = document.getElementById("count");
         const list = document.getElementById("list");
+        const startCameraBtn = document.getElementById("startCameraBtn");
+        const captureBtn = document.getElementById("captureBtn");
+        const stopCameraBtn = document.getElementById("stopCameraBtn");
+        const cameraPreview = document.getElementById("cameraPreview");
+        const cameraCanvas = document.getElementById("cameraCanvas");
+
+        let cameraStream = null;
 
         confSlider.addEventListener("input", () => {
             confLabel.textContent = Number(confSlider.value).toFixed(2);
@@ -340,6 +429,10 @@
             }
         });
 
+        startCameraBtn.addEventListener("click", startCamera);
+        stopCameraBtn.addEventListener("click", stopCamera);
+        captureBtn.addEventListener("click", captureAndDetect);
+
         function setStatus(message, type) {
             statusBox.textContent = message;
             statusBox.className = `status ${type}`;
@@ -348,6 +441,66 @@
         function clearStatus() {
             statusBox.textContent = "";
             statusBox.className = "status";
+        }
+
+        async function startCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                setStatus("Camera access is not supported in this browser.", "error");
+                return;
+            }
+
+            if (cameraStream) {
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "environment" },
+                    audio: false,
+                });
+                cameraPreview.srcObject = cameraStream;
+                captureBtn.disabled = false;
+                stopCameraBtn.disabled = false;
+                startCameraBtn.disabled = true;
+                clearStatus();
+            } catch (error) {
+                setStatus(`Could not start camera: ${error.message}`, "error");
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach((track) => track.stop());
+                cameraStream = null;
+            }
+            cameraPreview.srcObject = null;
+            captureBtn.disabled = true;
+            stopCameraBtn.disabled = true;
+            startCameraBtn.disabled = false;
+        }
+
+        async function captureAndDetect() {
+            if (!cameraStream || !cameraPreview.videoWidth || !cameraPreview.videoHeight) {
+                setStatus("Camera is not ready yet. Please wait a moment.", "error");
+                return;
+            }
+
+            cameraCanvas.width = cameraPreview.videoWidth;
+            cameraCanvas.height = cameraPreview.videoHeight;
+            const context = cameraCanvas.getContext("2d");
+            context.drawImage(cameraPreview, 0, 0, cameraCanvas.width, cameraCanvas.height);
+
+            const capturedBlob = await new Promise((resolve) => {
+                cameraCanvas.toBlob(resolve, "image/jpeg", 0.95);
+            });
+
+            if (!capturedBlob) {
+                setStatus("Failed to capture image from camera.", "error");
+                return;
+            }
+
+            const capturedFile = new File([capturedBlob], "live_capture.jpg", { type: "image/jpeg" });
+            await processFile(capturedFile);
         }
 
         async function processFile(file) {
@@ -402,6 +555,8 @@
 
             results.classList.add("show");
         }
+
+        window.addEventListener("beforeunload", stopCamera);
     </script>
 </body>
 </html>
